@@ -1,0 +1,248 @@
+EC2 stands for Elastic Compound Cloud
+It is an AWS service that provides scalable virtual servers (instances) in the cloud.
+
+EBS (Elastic Block Store) is a persistent block-level storage service used as a hard disk for EC2 instances.
+
+A VPC (Virtual Private Cloud) is like creating your own private network inside AWS.
+Inside this network, you decide:
+IP address ranges
+Subnets
+Routing rules
+Internet access or no access
+Security through firewalls (Security Groups & NACLs)
+
+mac addr 48 bits(using hex bits)
+IpV4 32 bits
+IPV6 128 bits
+(using hex bits)
+subnet mask 32 bits
+
+NIC (Network Interface Card) — hardware/software that connects a host to a network; has a MAC.
+Switch — layer-2 device that forwards frames by MAC; used inside LANs. Learns MAC → port mappings.
+Router — layer-3 device that forwards packets between different IP subnets; uses routing tables.
+Firewall — enforces security policy (can be stateful or stateless) — often filters by IP, port, protocol.
+Load balancer — distributes traffic across servers (can be L4 or L7).
+
+A socket consists of:
+IP Address → identifies the device
+Port Number → identifies the application inside that device
+Together they form:
+Socket Address = IP Address + Port Number
+
+✅ Are TCP/UDP = Sockets?
+
+No. TCP and UDP are transport layer protocols.
+Sockets are interfaces (endpoints) used by applications to use these protocols.
+
+You can think of it like this:
+TCP = protocol
+UDP = protocol
+Socket = tool/interface to use these protocols
+A socket uses TCP or UDP, but the socket itself is NOT TCP or UDP.
+
+A switch is a network device that connects multiple devices in a LAN.
+It uses a MAC address table to forward data only to the correct device.
+Unlike a hub, it reduces collisions and makes communication faster and efficient.
+
+
+A subnet mask is a 32-bit value that separates an IP address into network and host portions.
+It tells devices which bits of an IP address identify the network (bits set to 1) and which bits identify hosts on that network (bits set to 0).
+Written in binary (e.g. 11111111.11111111.11111111.00000000) or dotted decimal (e.g. 255.255.255.0).
+Equivalent shorthand is CIDR prefix, e.g. /24 means 24 ones in the mask.
+
+Why subnet masks are used (purpose)
+Divide large networks into smaller subnets for organization, security, and performance.
+Control broadcast domains (smaller subnets → fewer hosts hear each broadcast).
+Efficient IP usage (avoid wasting addresses).
+Routing: routers use network portions (mask + IP) to forward packets.
+
+A gateway is the device/router your computer uses to go outside your network.
+If a destination IP is not in your network, the packet is sent to the gateway.
+
+
+Originally IPv4 used classes. Each class had a default subnet mask:
+Class A
+Network: first 8 bits
+Default mask: 255.0.0.0 → /8
+Useful range: 1.0.0.0 – 126.255.255.255
+Class B
+Network: first 16 bits
+Default mask: 255.255.0.0 → /16
+Range: 128.0.0.0 – 191.255.255.255
+Class C
+Network: first 24 bits
+Default mask: 255.255.255.0 → /24
+Range: 192.0.0.0 – 223.255.255.255
+Note: Classful addressing is mostly historical. Modern networks use CIDR (classless) and VLSM which allow arbitrary prefix lengths (e.g. /22, /27).
+
+How to calculate subnet details — step by step
+
+I’ll use a concrete Class C example then a Class B example.
+
+Example 1 — Split a Class C 192.168.1.0/24 into 4 equal subnets
+
+Original: /24 (mask 255.255.255.0), host bits = 8, hosts = 2^8 - 2 = 254.
+
+Want 4 subnets → need 2 bits (because 2^2 = 4). Borrow 2 bits from host portion:
+
+New prefix = 24 + 2 = 26 → /26.
+
+Host bits now = 32 - 26 = 6.
+
+Hosts per subnet = 2^6 - 2 = 62.
+
+New mask /26 = binary 11111111.11111111.11111111.11000000 → dotted 255.255.255.192.
+
+Subnet block size (in last octet) = 256 - 192 = 64. Subnets start every 64:
+
+Subnet 1: 192.168.1.0/26 → usable hosts .1 to .62, broadcast .63
+
+Subnet 2: 192.168.1.64/26 → usable .65–.126, broadcast .127
+
+Subnet 3: 192.168.1.128/26 → usable .129–.190, broadcast .191
+
+Subnet 4: 192.168.1.192/26 → usable .193–.254, broadcast .255
+
+Example 2 — Split a Class B 172.16.0.0/16 into /20 subnets
+
+Original /16 (mask 255.255.0.0), host bits = 16, hosts = 2^16 - 2 = 65534.
+
+New prefix /20 → borrowed 4 bits from host (since 16+4=20), so 2^4 = 16 subnets per original /16.
+
+Host bits now = 12, hosts per subnet = 2^12 - 2 = 4094.
+
+Mask /20 = 255.255.240.0. Block size in the third octet = 256 - 240 = 16. Subnets increment by 16 in the 3rd octet:
+
+172.16.0.0/20 → hosts 172.16.0.1–172.16.15.254
+
+172.16.16.0/20 → hosts 172.16.16.1–172.16.31.254
+
+... up to 172.16.240.0/20
+
+Binary method (always reliable)
+
+To calculate network and broadcast addresses:
+
+Convert IP and mask to binary.
+
+Network address = (IP) AND (Mask) — bitwise AND.
+
+Broadcast address = (Network address) OR (inverse of mask — host bits set to 1).
+
+Usable range = network + 1 → broadcast − 1.
+
+Example: IP 192.168.1.130, mask /26 (255.255.255.192):
+
+/26 in binary last octet mask = 11000000. IP last octet 130 = binary 10000010.
+
+Network last octet = 10000010 AND 11000000 = 10000000 = 128. So network 192.168.1.128.
+
+Broadcast last octet = 128 OR 00111111 = 191. So broadcast 192.168.1.191.
+
+Hosts usable 192.168.1.129–192.168.1.190.
+
+(Arithmetic done bit-by-bit in binary to avoid errors.)
+
+CIDR and classless routing
+
+CIDR (Classless Inter-Domain Routing) replaced rigid classes. You can use any prefix /8–/32.
+
+CIDR allows aggregation (route summarization) and more efficient address allocation.
+
+VLSM (Variable Length Subnet Mask)
+
+You can assign different subnet sizes inside one network. Useful to give large subnets where needed and small subnets elsewhere, saving addresses.
+
+Example: From 10.0.0.0/24, make one /26 for servers, one /27 for printers, one /28 for Wi-Fi, etc.
+
+Special cases & notes
+
+/31 (2 addresses) — used for point-to-point links (RFC 3021) — no network/broadcast semantics.
+
+/32 denotes a single host (often used in routing tables).
+
+Some networks treat network and broadcast differently (e.g., IPv6 has different rules; IPv6 uses prefix lengths, not broadcast).
+
+Private IP ranges commonly subnetted:
+
+10.0.0.0/8 (very large, class A private)
+
+172.16.0.0/12 (class B private block)
+
+192.168.0.0/16 (class C private block)
+
+Quick reference table (common masks)
+Prefix	Mask dotted decimal	Host bits	Hosts/subnet
+/24	255.255.255.0	8	254
+/25	255.255.255.128	7	126
+/26	255.255.255.192	6	62
+/27	255.255.255.224	5	30
+/28	255.255.255.240	4	14
+/29	255.255.255.248	3	6
+/30	255.255.255.252	2	2 (point-to-point)
+/32	255.255.255.255	0	1 (single host)
+
+(hosts/subnet = 2^(host_bits) - 2, except when using /31 or /32 special rules).
+
+Practical subnetting recipe (how I do it quickly)
+
+Decide how many hosts you need per subnet → pick smallest prefix where 2^(host_bits) - 2 >= required_hosts.
+
+Convert prefix to mask (or use table).
+
+Determine block size: block = 256 - value_of_mask_in_last_relevant_octet.
+
+List subnets by adding block size to the relevant octet(s).
+
+Calculate network/broadcast/usable addresses via binary AND/OR if uncertain.
+
+
+🧠 How DNS works (simple step-by-step scenario)
+Let’s say you type:
+www.youtube.com
+Step 1: Your Browser checks local cache
+Browser asks:
+“Do I already know YouTube’s IP from earlier?”
+If yes → it uses it
+If not → go to next step.
+Step 2: Check your OS DNS cache
+Your computer also stores some DNS results.
+If found → use it
+If not → next step.
+Step 3: Query goes to your DNS Resolver
+This is usually your:
+WiFi router
+ISP DNS (Jio, Airtel, BSNL etc.)
+Google DNS (8.8.8.8)
+Cloudflare DNS (1.1.1.1)
+The Resolver does the rest of the work for you.
+Step 4: Resolver asks the Root Server
+Root server tells:
+“I don’t know YouTube’s IP,
+but .com domains are handled by TLD servers.”
+(root server = the highest-level server in DNS)
+Step 5: Resolver asks TLD server (.com)
+TLD (.com) server says:
+“youtube.com is handled by Google’s DNS servers.”
+And gives the name server address.
+Step 6: Resolver asks Authoritative DNS Server
+This server knows the final answer.
+It returns:
+youtube.com → 142.250.195.78
+Step 7: IP is returned to your browser
+Browser now connects to:
+142.250.195.78
+And loads YouTube.
+
+
+EC2
+Server might have
+Os -> Linux/Windows
+software -> MySQL/ PostgreSQL
+settings -> Security Settings, Network Settings
+These are all hold by Amazon Machine Settings
+
+
+
+
+
